@@ -1,0 +1,278 @@
+@font-face {
+    font-family: "Poppins";
+    src: url("../fontes/poppins-latin-400-normal.woff2") format("woff2");
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Poppins";
+    src: url("../fontes/poppins-latin-500-normal.woff2") format("woff2");
+    font-weight: 500;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Poppins";
+    src: url("../fontes/poppins-latin-600-normal.woff2") format("woff2");
+    font-weight: 600;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Poppins";
+    src: url("../fontes/poppins-latin-700-normal.woff2") format("woff2");
+    font-weight: 700;
+    font-display: swap;
+}
+
+:root {
+    --roxo: #693C8F;
+    --laranja: #EF5A2A;
+    --laranja-texto: #C7410F;
+    --laranja-fundo: #FDEDE7;
+    --fundo: #FFFFFF;
+    --fundo-suave: #F7F7F9;
+    --borda: #E4E5EA;
+    --texto: #1F2024;
+    --texto-fraco: #5E6168;
+    --verde: #2F8F38;
+    --verde-fundo: #E7F4E8;
+    --vermelho: #C0392B;
+    --vermelho-fundo: #FDECEA;
+    --ambar: #B9770E;
+    --ambar-fundo: #FDF3E3;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--fundo);
+    color: var(--texto);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 24px;
+}
+
+main {
+    width: 100%;
+    max-width: 560px;
+}
+
+.logo {
+    display: block;
+    margin: 0 auto 24px;
+    text-align: center;
+
+}
+.logo span{
+    font-size: 32px;
+    font-weight: 700;
+}
+
+.cartao {
+    text-align: center;
+}
+
+h1 {
+    font-size: 38px;
+    font-weight: 700;
+    color: var(--roxo);
+    line-height: 1.2;
+}
+
+.instrucao {
+    font-size: 18px;
+    color: var(--texto-fraco);
+    margin-top: 12px;
+    line-height: 1.5;
+}
+
+.caixa-qr {
+    margin: 32px auto 0;
+    width: 296px;
+    height: 296px;
+    border: 1px solid var(--borda);
+    border-radius: 16px;
+    background: var(--fundo);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    cursor: pointer;
+}
+
+.caixa-qr img,
+.caixa-qr canvas {
+    width: 100% !important;
+    height: 100% !important;
+    display: block;
+}
+
+.estado {
+    margin: 32px auto 0;
+    max-width: 420px;
+    padding: 18px 22px;
+    border-radius: 12px;
+    background: var(--fundo-suave);
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--texto-fraco);
+    line-height: 1.4;
+}
+
+.aviso {
+    text-align: center;
+    padding: 24px 20px;
+    cursor: pointer;
+}
+
+.simbolo {
+    width: 124px;
+    height: 124px;
+    border-radius: 50%;
+    margin: 0 auto 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 64px;
+    font-weight: 500;
+    color: #FFFFFF;
+    line-height: 1;
+}
+
+.simbolo.ok {
+    background: var(--verde);
+}
+
+.simbolo.pendente {
+    background: var(--ambar);
+}
+
+.simbolo.erro {
+    background: var(--vermelho);
+}
+
+.aviso h2 {
+    font-size: 34px;
+    font-weight: 700;
+    color: var(--roxo);
+    line-height: 1.2;
+}
+
+.aviso p {
+    font-size: 19px;
+    color: var(--texto-fraco);
+    margin-top: 14px;
+    line-height: 1.5;
+}
+
+.destaque {
+    display: inline-block;
+    margin-top: 26px;
+    padding: 14px 24px;
+    border-radius: 11px;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.destaque.ok {
+    background: var(--verde-fundo);
+    color: var(--verde);
+}
+
+.destaque.pendente {
+    background: var(--ambar-fundo);
+    color: var(--ambar);
+}
+
+.destaque.erro {
+    background: var(--vermelho-fundo);
+    color: var(--vermelho);
+}
+
+.oculto {
+    display: none;
+}
+
+.alarme-porta {
+    display: none;
+}
+
+body.alarme .alarme-porta {
+    display: block;
+}
+
+body.alarme #telaQr,
+body.alarme #telaAviso {
+    display: none;
+}
+
+body.alarme .alarme-porta .simbolo.erro {
+    animation: pulsar 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes pulsar {
+    from {
+        transform: scale(1);
+    }
+
+    to {
+        transform: scale(1.08);
+    }
+}
+
+.ativar-som {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    transform: translateX(-50%);
+    padding: 12px 20px;
+    border: 1px solid var(--borda);
+    border-radius: 999px;
+    background: var(--fundo-suave);
+    color: var(--texto-fraco);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.alarme .alarme-porta .simbolo.erro {
+        animation: none;
+    }
+}
+
+@media (max-width: 460px) {
+    h1 {
+        font-size: 30px;
+    }
+
+    .aviso h2 {
+        font-size: 27px;
+    }
+
+    .logo {
+        width: 76px;
+        height: 76px;
+    }
+
+    .caixa-qr {
+        width: 252px;
+        height: 252px;
+    }
+
+    .simbolo {
+        width: 104px;
+        height: 104px;
+        font-size: 54px;
+    }
+}

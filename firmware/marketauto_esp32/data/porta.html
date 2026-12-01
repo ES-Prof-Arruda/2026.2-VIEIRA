@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Porta - MarketAuto</title>
+    <link rel="stylesheet" href="./assets/css/porta.css">
+</head>
+
+<body>
+    <main>
+
+        <p class="logo"><span style="color: #EF5A2A">Market</span><span style="color: #693C8F">Auto</span></p>
+        <section class="cartao" id="telaQr">
+            <h1>Libere a porta</h1>
+            <p class="instrucao">Aponte a c&acirc;mera do celular para o c&oacute;digo abaixo.</p>
+
+            <div class="caixa-qr" id="caixaQr"></div>
+
+            <div class="estado" id="estado">Gerando o c&oacute;digo...</div>
+        </section>
+
+        <section class="aviso oculto" id="telaAviso">
+            <div class="simbolo ok" id="simbolo">&#10003;</div>
+            <h2 id="avisoTitulo">Porta liberada</h2>
+            <p id="avisoTexto">Pode entrar no mercado.</p>
+            <div class="destaque ok" id="avisoDestaque">Feche a porta ao passar</div>
+        </section>
+
+        <section class="aviso alarme-porta" id="telaFechar" role="alert">
+            <div class="simbolo pendente" id="fecharSimbolo">!</div>
+            <h2>Feche a porta</h2>
+            <p id="fecharTexto">A porta est&aacute; aberta.</p>
+            <div class="destaque pendente" id="fecharDestaque">Aguardando a porta fechar</div>
+        </section>
+
+    </main>
+
+    <button type="button" class="ativar-som oculto" id="ativarSom">Áudio bloqueado pelo navegador, só permitir que irá sair o som</button>
+
+    <script src="vendor/qrcode.min.js"></script>
+    <script>
+        let INTERVALO_CONSULTA = 1500;
+        let TEMPO_AVISO = 5000;
+        let ESPERA_RECONEXAO = 5000;
+
+        let RAIZ =  new URL(".", window.location.href).href.replace(/\/$/, "");
+
+        let ROTA = RAIZ + "/api/rota.php?acao=";
+
+        function chamarApi(acao) {
+            return fetch(ROTA + acao, {
+                credentials: "omit",
+                headers: { "Accept": "application/json" }
+            }).then(function (resposta) {
+                return resposta.json().then(function (dados) {
+                    if (!dados.ok) {
+                        let erro = new Error(dados.erro || "Falha na requisição.");
+                        erro.codigo = dados.codigo;
+                        throw erro;
+                    }
+                    return dados;
+                });
+            });
+        }
+
+        let el = {
+            telaQr: document.getElementById("telaQr"),
+            telaAviso: document.getElementById("telaAviso"),
+            caixaQr: document.getElementById("caixaQr"),
+            estado: document.getElementById("estado"),
+            simbolo: document.getElementById("simbolo"),
+            titulo: document.getElementById("avisoTitulo"),
+            texto: document.getElementById("avisoTexto"),
+            destaque: document.getElementById("avisoDestaque")
+        };
+
+        let TELAS = {
+            entrada: {
+                cor: "ok",
+                simbolo: "✓",
+                titulo: "Porta liberada",
+                texto: "Pode entrar no mercado.",
+                destaque: "Feche a porta ao passar"
+            },
+            pendente: {
+                cor: "pendente",
+                simbolo: "!",
+                titulo: "Aguardando finalização da compra",
+                texto: "Você está com produtos em posse. Finalize a compra para liberar a saída ou devolva o produto.",
+                destaque: "Saída bloqueada"
+            },
+            encerrada: {
+                cor: "ok",
+                simbolo: "✓",
+                titulo: "Compra encerrada",
+                texto: "Nenhum produto pendente. Obrigado pela preferência!",
+                destaque: "Saída liberada"
+            }
+        };
+
+        let qr = new QRCode(el.caixaQr, {
+            width: 252,
+            height: 252,
+            colorDark: "#693C8F",
+            colorLight: "#FFFFFF",
+            correctLevel: QRCode.CorrectLevel.M
+        });
+
+        let token = null;
+        let seguido = null;
+        let espera = null;
+
+        function aguardar(acao, tempo) {
+            clearTimeout(espera);
+            espera = setTimeout(acao, tempo);
+        }
+
+        function mostrarQr() {
+            el.telaAviso.classList.add("oculto");
+            el.telaQr.classList.remove("oculto");
+        }
+
+        function mostrarAviso(chave, nome) {
+            let tela = TELAS[chave];
+            let texto = tela.texto;
+
+            if (chave === "entrada" && nome) {
+                texto = "Bem-vindo, " + nome + "! " + tela.texto;
+            }
+
+            el.simbolo.className = "simbolo " + tela.cor;
+            el.simbolo.textContent = tela.simbolo;
+            el.titulo.textContent = tela.titulo;
+            el.texto.textContent = texto;
+            el.destaque.className = "destaque " + tela.cor;
+            el.destaque.textContent = tela.destaque;
+            el.telaQr.classList.add("oculto");
+            el.telaAviso.classList.remove("oculto");
+        }
+
+        function novoCodigo() {
+            chamarApi("porta_token&base=" + encodeURIComponent(RAIZ)).then(function (dados) {
+                token = dados.token;
+                qr.makeCode(dados.url);
+                el.estado.textContent = "Leia o QR Code para entrar ou sair";
+                ciclo();
+            }).catch(function () {
+                qr.clear();
+                el.estado.textContent = "Sem conexão com o servidor. Tentando novamente...";
+                mostrarQr();
+                aguardar(novoCodigo, ESPERA_RECONEXAO);
+            });
+        }
+
+        function avisar(chave, nome) {
+            mostrarAviso(chave, nome);
+            aguardar(novoCodigo, TEMPO_AVISO);
+        }
+
+        function consultarCliente() {
+            return seguido
+                ? chamarApi("porta_status&t=" + encodeURIComponent(seguido))
+                : Promise.resolve(null);
+        }
+
+        function ciclo() {
+            consultarCliente().then(function (cliente) {
+                if (cliente && cliente.tipo === "entrada" && cliente.porta === "cancelada") {
+                    seguido = null;
+                    cliente = null;
+                }
+
+                if (cliente && cliente.compra === "encerrada") {
+                    seguido = null;
+                    avisar("encerrada", cliente.nome);
+                    return;
+                }
+
+                if (cliente && cliente.pendente) {
+                    mostrarAviso("pendente", cliente.nome);
+                    aguardar(ciclo, INTERVALO_CONSULTA);
+                    return;
+                }
+
+                mostrarQr();
+
+                return chamarApi("porta_status&t=" + encodeURIComponent(token)).then(function (dados) {
+                    if (dados.estado === "expirado") {
+                        novoCodigo();
+                    } else if (dados.estado !== "liberado" && dados.estado !== "negado") {
+                        aguardar(ciclo, INTERVALO_CONSULTA);
+                    } else if (dados.tipo === "saida") {
+                        seguido = null;
+                        avisar("encerrada", dados.nome);
+                    } else {
+                        seguido = token;
+                        avisar(dados.tipo === "entrada" ? "entrada" : "pendente", dados.nome);
+                    }
+                });
+            }).catch(function () {
+                aguardar(ciclo, INTERVALO_CONSULTA);
+            });
+        }
+
+        novoCodigo();
+
+        let INTERVALO_PORTA = 300;
+        let ARQUIVO_VOZ = "assets/audio/audio.mp3";
+
+        let somDaPorta = {
+            audio: null,
+            liberado: false,
+            tocadas: 0
+        };
+
+        let avisoSom = document.getElementById("ativarSom");
+        let fecharTexto = document.getElementById("fecharTexto");
+        let fecharSimbolo = document.getElementById("fecharSimbolo");
+        let fecharDestaque = document.getElementById("fecharDestaque");
+
+        function marcarSom(liberado) {
+            somDaPorta.liberado = liberado;
+            avisoSom.classList.toggle("oculto", liberado);
+        }
+
+        function testarAutoplay() {
+            let Contexto = window.AudioContext || window.webkitAudioContext;
+
+            if (!Contexto) {
+                marcarSom(true);
+                return;
+            }
+
+            let teste = new Contexto();
+            marcarSom(teste.state === "running");
+            teste.close();
+        }
+
+        function prepararSom() {
+            fetch(ARQUIVO_VOZ)
+                .then(function (resposta) {
+                    if (!resposta.ok) {
+                        throw new Error("audio " + resposta.status);
+                    }
+                    return resposta.blob();
+                })
+                .then(function (arquivo) {
+                    let audio = new Audio(URL.createObjectURL(arquivo));
+                    audio.preload = "auto";
+                    somDaPorta.audio = audio;
+                    testarAutoplay();
+                })
+                .catch(function () {
+                    somDaPorta.audio = null;
+                });
+        }
+
+        function liberarSom() {
+            let audio = somDaPorta.audio;
+
+            if (somDaPorta.liberado || !audio) {
+                return;
+            }
+
+            audio.muted = true;
+
+            audio.play().then(function () {
+                audio.pause();
+                audio.currentTime = 0;
+                audio.muted = false;
+                marcarSom(true);
+            }).catch(function () {
+                audio.muted = false;
+            });
+        }
+
+        function falar() {
+            let audio = somDaPorta.audio;
+
+            if (!audio) {
+                return;
+            }
+
+            audio.pause();
+            audio.currentTime = 0;
+            audio.volume = 1;
+
+            audio.play().then(function () {
+                marcarSom(true);
+            }).catch(function () {
+                marcarSom(false);
+            });
+        }
+
+        function calar() {
+            if (somDaPorta.audio) {
+                somDaPorta.audio.pause();
+                somDaPorta.audio.currentTime = 0;
+            }
+        }
+
+        function aplicarPorta(estado) {
+            let alarme = estado.fase === "buzzer" || estado.fase === "voz";
+            let vigiada = alarme || estado.fase === "aberta";
+            document.body.classList.toggle("alarme", vigiada);
+
+            if (vigiada) {
+                let cor = alarme ? "erro" : "pendente";
+                fecharSimbolo.className = "simbolo " + cor;
+                fecharDestaque.className = "destaque " + cor;
+
+                if (alarme) {
+                    fecharTexto.textContent = "A porta está aberta há " + Math.floor(estado.aberta_ms / 1000) + " segundos.";
+                    fecharDestaque.textContent = "Por favor, feche a porta";
+                } else {
+                    fecharTexto.textContent = estado.liberacao === "saida"
+                        ? "Saia e feche a porta ao passar."
+                        : "Entre e feche a porta para começar suas compras.";
+                    fecharDestaque.textContent = "Aguardando a porta fechar";
+                }
+            }
+
+            if (estado.fase !== "voz") {
+                if (somDaPorta.tocadas > 0) {
+                    calar();
+                }
+                somDaPorta.tocadas = 0;
+                return;
+            }
+
+            if (estado.voz_n > somDaPorta.tocadas) {
+                somDaPorta.tocadas = estado.voz_n;
+                falar();
+            }
+        }
+
+        function vigiarPorta() {
+            fetch("/porta-estado", { cache: "no-store", credentials: "omit" })
+                .then(function (resposta) {
+                    if (!resposta.ok) {
+                        throw new Error("porta " + resposta.status);
+                    }
+                    return resposta.json();
+                })
+                .then(aplicarPorta)
+                .catch(function () {
+                })
+                .then(function () {
+                    setTimeout(vigiarPorta, INTERVALO_PORTA);
+                });
+        }
+
+        ["pointerdown", "keydown", "touchstart"].forEach(function (evento) {
+            document.addEventListener(evento, liberarSom, { passive: true });
+        });
+
+        prepararSom();
+        vigiarPorta();
+
+    </script>
+</body>
+
+</html>
