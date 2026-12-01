@@ -213,18 +213,6 @@ O fator de calibração e o zero ficam salvos no banco. Ao ligar, o ESP32 busca 
 - **Página da porta inteira:** `WiFi.setSleep(false)` e envio em blocos de 1 KB, para a página não chegar cortada.
 - **Sem `delay()` no `loop()`:** porta, balança e rede são atendidas ao mesmo tempo.
 
-## Rede no dia da apresentação
-
-Sem acesso ao Wi-Fi da faculdade, use o roteador do celular:
-
-1. Ligue o roteador na banda de **2,4 GHz** (no iPhone, ative **Maximizar Compatibilidade**).
-2. Conecte o PC, a tela da porta e o celular do cliente nessa rede.
-3. Confira o IP do PC (`ipconfig getifaddr en0`) e, se mudou, atualize o `SERVIDOR` no firmware e grave de novo.
-4. Confira o IP do ESP32 com `i` e, se mudou, atualize o `config.php`.
-5. No iPhone, a rede só vai de `.1` a `.14`: use um `ULTIMO_OCTETO` dentro dessa faixa.
-
-Ordem para ligar: roteador do celular, PC e servidor PHP, e por último o ESP32.
-
 ## Problemas comuns
 
 | Sintoma | Causa provável |
